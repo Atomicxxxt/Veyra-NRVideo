@@ -1782,7 +1782,9 @@ VPage {
                                 { id: "subtitleCyclePrimary", a: qsTr("切换主字幕轨") },
                                 { id: "subtitleCycleSecondary", a: qsTr("切换副字幕轨") },
                                 { id: "subtitleDelayBack", a: qsTr("字幕提前 50 ms") },
-                                { id: "subtitleDelayForward", a: qsTr("字幕延后 50 ms") }
+                                { id: "subtitleDelayForward", a: qsTr("字幕延后 50 ms") },
+                                { id: "gamePanel", a: qsTr("游戏模式：调整画面"), note: qsTr("仅在游戏模式中接管按键；支持 Ctrl、Alt、Shift 组合") },
+                                { id: "gameExit", a: qsTr("游戏模式：退出鼠标穿透"), note: qsTr("退出全屏，恢复普通窗口操作") }
                             ]
                             delegate: VRow {
                                 id: keyRow

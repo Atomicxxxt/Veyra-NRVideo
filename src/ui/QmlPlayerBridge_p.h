@@ -15,9 +15,11 @@
 #include "veyra/media/FormatBadgeWindow.h"
 #include "veyra/ngx/DlssgLite.h"
 #include "veyra/RuntimePaths.h"
+#include "veyra/ui/GamePassthrough.h"
 #include <QAbstractNativeEventFilter>
 #include <QGuiApplication>
 #include <QScreen>
+#include <QtGui/qscreen_platform.h>
 #include <shellapi.h>
 #include <QElapsedTimer>
 #include <QScopedValueRollback>
@@ -36,6 +38,8 @@
 #include <QCursor>
 #include <QScreen>
 #include <QWindow>
+#include <QPlatformSurfaceEvent>
+#include <QPointer>
 
 #include <QDateTime>
 #include <QDir>
@@ -844,6 +848,15 @@ struct QmlPlayerBridge::Impl {
                     all[listed[i].index].dedicatedBytes >> 20, gpuEngineLuidSet.empty() ? "pending" : "yes"));
         return changed;
     }
+    // 游戏模式: the native side, the capture it belongs to and what the UI reported.
+    ui::GamePassthrough game;
+    std::wstring gameModeUri;          // the screen URI startScreenCapture opened in game mode
+    uint64_t gameModeSessionId = 0;    // its engine session once the open ran
+    bool gameModeLive = false, gamePanelOpen = false, gameRefused = false;
+    bool gameModeShown = false, passthroughShown = false, gameInputShown = false;
+    QRectF gameVideoRect;
+    QPointer<QWindow> gameWindow;
+    HMONITOR gameMonitor = nullptr;
     // The monitored GPU also computes when 设置 -> "同时用这块显卡运算" is on
     // and a specific GPU (not 自动) is chosen; otherwise the default order.
     QString computeGpuName;

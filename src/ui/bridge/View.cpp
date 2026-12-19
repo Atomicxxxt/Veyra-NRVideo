@@ -358,6 +358,7 @@ void QmlPlayerBridge::setAspectMode(int value) {
     impl_->prefs[QStringLiteral("aspect")] = value;
     if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "aspect mode not saved");
     applyAspect(true);
+    if (gameMode()) { updateGameGeometry(); updateGameMode(); emit gameModeChanged(); }
     emit compareChanged();
 }
 double QmlPlayerBridge::viewZoom() const { return double(impl_->engine.previewView().zoom); }
@@ -472,6 +473,7 @@ void QmlPlayerBridge::setAdaptiveZoom(int value) {
 }
 void QmlPlayerBridge::applyAspect(bool force) {
     auto& i = *impl_;
+    const bool aligned=gameMode()&&i.presentation.fullscreen&&!gameScaledPreview();
     const int mode = i.screenCropPreview ? 0 : i.screenFillActive ? 2 : i.aspectMode;
     if (!i.videoWindow) return;
     RECT r{}; GetClientRect(i.videoWindow, &r);
@@ -480,7 +482,7 @@ void QmlPlayerBridge::applyAspect(bool force) {
     const double dar=sourceAspect();
     if (!force && mode == i.aspectApplied && client == i.screenFitClient && image == i.screenFitImage && dar == i.screenFitAspect) return;
     i.screenFitClient = client; i.screenFitImage = image; i.aspectApplied = mode; i.screenFitAspect = dar;
-    auto view=force||i.screenCropPreview?engine::PreviewView{}:i.engine.previewView();
+    auto view=force||aligned||i.screenCropPreview?engine::PreviewView{}:i.engine.previewView();
     view.mode=mode;
     if(mode==engine::PreviewView::kAdaptiveWideMode){
         view.adaptivePreservation=i.adaptivePreservation;
