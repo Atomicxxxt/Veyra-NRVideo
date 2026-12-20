@@ -4,10 +4,21 @@
 #include "veyra/gfx/GpuSchedulingPriority.h"
 #include "veyra/RuntimePaths.h"
 #include "veyra/pipeline/LmxxfNrBackend.h"
+#include "veyra/ngx/Sm86Mod.h"
 #include <algorithm>
 #include <chrono>
 
 namespace veyra::engine {
+namespace {
+// A prewarm that runs before the graph must not initialize the NGX core ahead
+// of the dlssg_for_sm86 proxy: that would force a restart when the real graph
+// tries to mount the proxy.
+bool requestsSm86(const EnhancementSettings& settings){
+    const auto active=settings.activeVideoSettings();
+    return active.dlssSrModel>=ngx::sm86::kModelFirstSm86||
+        (active.multiplier>1&&active.frameGenerationBackend==FrameGenerationBackend::Dlss&&active.dlssgSm86);
+}
+}
 PreviewGpuSession::~PreviewGpuSession(){shutdown();}
 bool PreviewGpuSession::initialize(unsigned slots){
     if(context.initialized()&&ring.initialized())return true;
@@ -23,6 +34,7 @@ bool PreviewGpuSession::initialize(unsigned slots){
     gfx::applyRequestedGpuPriority();return true;
 }
 bool PreviewGpuSession::requestAllowed(const EnhancementSettings& settings){
+    if(requestsSm86(settings))return false;
     return settings.validate().empty()&&(settings.nr||settings.sr)&&settings.multiplier==1&&
         currentNrRuntime(settings.nrRuntime)==NrRuntime::Ampere&&settings.activeNrLayerCount()<=1&&!settings.activeAutoNrLayerCount()&&
         !settings.videoHdr.enabled&&!settings.color.enabled&&settings.additionalColorCount==0&&
@@ -45,7 +57,8 @@ bool PreviewGpuSession::computeAllowed(const gfx::AdapterInfo& adapter,const pip
         !desc.color.enabled&&!desc.additionalColorCount&&!desc.videoDenoiseEnabled&&!desc.antiAliasActive()&&!desc.beautyActive()&&!desc.nrHoldStrength&&desc.nrReuse==NrReuseMode::Off&&
         !desc.nrTemporal&&std::none_of(desc.nrLayersTemporal.begin(),desc.nrLayersTemporal.end(),[](bool enabled){return enabled;})&&
         desc.opticalFlowBackend==OpticalFlowBackend::Nvidia&&desc.enableFg&&
-        desc.frameGenerationBackend==FrameGenerationBackend::Dlss&&(desc.fgMultiplier==2||desc.fgMultiplier==3);
+        desc.frameGenerationBackend==FrameGenerationBackend::Dlss&&!desc.dlssgSm86&&!desc.dlssgLite&&(desc.fgMultiplier==2||desc.fgMultiplier==3)&&
+        desc.dlssSrModel<ngx::sm86::kModelFirstSm86&&desc.dlssgSm86SrModel<ngx::sm86::kModelFirstSm86;
 }
 bool PreviewGpuSession::configureQueue(const pipeline::EnhanceGraphDesc& desc,bool allowAutomatic){
     if(!ring.initialized())return false;
@@ -87,6 +100,7 @@ bool PreviewGpuSession::prepare(EnhancementSettings settings,unsigned width,unsi
     return true;
 }
 bool PreviewGpuSession::coreRequestAllowed(const EnhancementSettings& settings){
+    if(requestsSm86(settings))return false;
     return settings.validate().empty()&&
         (settings.nr||(settings.sr&&rtxVideoSr(settings.videoSrQuality)))&&
         !(settings.multiplier>1&&settings.frameGenerationBackend==FrameGenerationBackend::Dlss);

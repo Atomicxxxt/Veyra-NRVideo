@@ -5,6 +5,7 @@
 #include "veyra/pipeline/VfxSrBackend.h"
 #include "veyra/pipeline/VfgAmdDmlBackend.h"
 #include "veyra/ngx/AnrProvider.h"
+#include "veyra/ngx/Sm86Mod.h"
 #include "veyra/gfx/AmfFrcBackend.h"
 #include "veyra/gfx/RifeDmlBackend.h"
 #include "veyra/gfx/AmfVideoSrBackend.h"
@@ -89,6 +90,8 @@ ui::EffectGpu effectGpu() {
     result.blackwell = name.contains("RTX 50", Qt::CaseInsensitive) || name.contains("Blackwell", Qt::CaseInsensitive);
     result.ada = name.contains("RTX 40", Qt::CaseInsensitive) || name.contains("Ada", Qt::CaseInsensitive);
     result.ampere = name.contains("GeForce RTX 30", Qt::CaseInsensitive);
+    result.turing = !result.ada && !result.blackwell &&
+        (name.contains("RTX 20", Qt::CaseInsensitive) || name.contains("TITAN RTX", Qt::CaseInsensitive));
     // PR #413: RDNA4 by PCI device id first (AI PRO R9700 and other names without
     // "RX 90"), the name rule as fallback.
     const auto amdProvider = pipeline::amdNrProvider(d->VendorId, d->DeviceId, d->Description);
@@ -167,6 +170,8 @@ static QVariantMap scanEffectCapabilities() {
     anr["updateAvailable"] = anrSupported && ngx::AnrProvider::downloadUpdateAvailable();
     out["anr"] = anr;
     add("dlss", H::Nvidia, exists(nr / "nvngx_dlssg.dll"), QObject::tr("需要 NVIDIA RTX 显卡"));
+    // "DLSS 4.5 · 30系优化版" (dlssg_for_sm86 proxy): needs the bundled mod payload.
+    add("dlsssm86", H::NvidiaSm86, ngx::sm86::payloadPresent(ngx::sm86::modDirectory()), QObject::tr("需要 NVIDIA RTX 20 / 30 系显卡"));
     {
         // Unified VFG: NVIDIA RTX 30/40/50 (DirectML+HLSL "性能优化版" default ON, toggleable to native CUDA)
         // and AMD DX12 GPUs (DirectML+HLSL "性能优化版" locked ON).
@@ -278,6 +283,12 @@ QString unavailableEffects(const engine::EnhancementSettings& settings) {
     // Double SR runs a second pass with its own backend (any SR algorithm).
     if (settings.sr && settings.dualSrEnabled) requested << "sr" + QString::number(settings.dualSrQuality);
     if (settings.multiplier > 1) requested << fgEffectId(settings.frameGenerationBackend);
+    {
+        const auto active = settings.activeVideoSettings();
+        if (active.dlssSrModel >= ngx::sm86::kModelFirstSm86 ||
+            (active.multiplier > 1 && active.frameGenerationBackend == engine::FrameGenerationBackend::Dlss && active.dlssgSm86))
+            requested << "dlsssm86";
+    }
     if (settings.videoHdr.enabled) requested << "hdr";
     for (const auto& id : requested) {
         const auto cap = caps.value(id).toMap();
@@ -305,6 +316,12 @@ QString disableUnavailableEffects(engine::ChainConfiguration& configuration) {
             if (globals.fgBackend == engine::FrameGenerationBackend::Vfg &&
                 globals.vfgQuality != 1 && globals.vfgQuality != 2)
                 globals.vfgQuality = 2;
+        }
+        // A saved "DLSS 4.5 · 30系优化版" SR model falls back to preset K when
+        // this GPU or package cannot mount the sm86 proxy.
+        if (globals.dlssSrModel >= ngx::sm86::kModelFirstSm86 && !available("dlsssm86")) {
+            veyra::log::warn("effect-availability", std::format("dlss sm86 model={} unavailable; reset to 0", globals.dlssSrModel));
+            globals.dlssSrModel = 0;
         }
         // Also migrate disabled stages: keeping an unavailable DLSS selection
         // left the AMD dropdown at DLSS even though a fresh profile chose FSR.
@@ -386,7 +403,7 @@ QVariantMap QmlPlayerBridge::effectAvailability(const QString& id) const {
     const QString key = id == "nr" ? "nr" + QString::number(int(engine::currentNrRuntime(s.nrRuntime))) :
         id == "sr" ? "sr" + QString::number(s.videoSrQuality) : id == "video-hdr" ? QString("hdr") :
         id == "frame-generation" ? fgEffectId(s.frameGenerationBackend) :
-        id == "dlss-fg" ? QString("dlss") : id == "xess-fg" ? QString("xess") :
+        id == "dlss-fg" ? QString("dlss") : id == "dlsssm86-fg" ? QString("dlsssm86") : id == "xess-fg" ? QString("xess") :
         id == "fsr3-fg" ? QString("fsr3") : id == "fsr4-fg" ? QString("fsr4") : id == "vfg-fg" ? QString("vfg") : id == "amdvfg-fg" ? QString("vfg") : id == "anr-fg" ? QString("anr") : id == "amdfrc-fg" ? QString("amdfrc") : id == "rife-fg" ? QString("rife") : id;
     const auto caps = effectCapabilities();
     return caps.contains(key) ? caps.value(key).toMap() : QVariantMap{{"available", true}, {"reason", QString{}}};

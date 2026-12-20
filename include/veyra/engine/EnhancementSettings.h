@@ -166,7 +166,10 @@ constexpr uint32_t videoSrQualityFor(VideoSrFamily family,uint32_t tier){
 // what DLSS SR always used here), 1 = DLSS 4.5 second-generation transformer
 // (preset M), 2 = DLSS 4.5 Ultra Performance model (preset L). Both 4.5
 // models ship in the DLSS 310.5+ runtime already packaged (310.7).
-inline constexpr uint32_t kDlssSrModelCount=3;
+// 3..6 = dlssg_for_sm86 INT8 kernels on RTX 20/30 only (ngx/Sm86Mod.h):
+// 3 = preset M precision (M-INT8), 4 = preset M performance (M-PERF),
+// 5 = preset L precision (L-INT8), 6 = preset L performance (L-PERF).
+inline constexpr uint32_t kDlssSrModelCount=7;
 // FSR SR provider generation (kVideoSrFsr passes): Auto keeps the newest
 // installed provider, Fsr31/Fsr4 pin one and never fall back. Stored values are
 // the preset/wire integers, so the enum order is part of the format.
@@ -644,6 +647,10 @@ struct EnhancementSettings {
     // UI "DLSS 性能模式": NVIDIA's DLSS-G performance mode (ngx/DlssgLite.h),
     // DLSS frame generation only. A global control kept in shell preferences.
     bool dlssgLite=false;
+    // UI "DLSS 4.5 · 30系优化版" frame generation: mounts the dlssg_for_sm86
+    // proxy (ngx/Sm86Mod.h) instead of the stock DLSS-G runtime. DLSS backend
+    // only, RTX 20/30, exclusive with dlssgLite; kept in shell preferences.
+    bool dlssgSm86=false;
     // UI "VFG 自动调控": live 2X VFG runs a pair with the next faster model when the
     // chosen one would miss its refresh or the budget (LivePresentationTiming.h).
     // A global control kept in shell preferences.
@@ -744,6 +751,7 @@ struct EnhancementSettings {
             active.frameGenerationBackend=defaults.frameGenerationBackend;active.vfgQuality=defaults.vfgQuality;
             active.vfgFlowResolution=defaults.vfgFlowResolution;active.vfgHighFlowResolution=defaults.vfgHighFlowResolution;
             active.fgMotion=defaults.fgMotion;active.fgStrictAdmission=defaults.fgStrictAdmission;
+            active.dlssgSm86=defaults.dlssgSm86;
         }else if(frameGenerationBackend!=FrameGenerationBackend::Vfg){
             active.vfgQuality=defaults.vfgQuality;
             active.vfgFlowResolution=defaults.vfgFlowResolution;active.vfgHighFlowResolution=defaults.vfgHighFlowResolution;
@@ -792,7 +800,8 @@ struct EnhancementSettings {
             active.fgBorderGuard=defaults.fgBorderGuard;
             active.fgAntiFlicker=defaults.fgAntiFlicker;
         }
-        if(!(multiplier>1&&frameGenerationBackend==FrameGenerationBackend::Dlss))active.dlssgLite=defaults.dlssgLite;
+        if(!(multiplier>1&&frameGenerationBackend==FrameGenerationBackend::Dlss))active.dlssgSm86=defaults.dlssgSm86;
+        if(!(multiplier>1&&frameGenerationBackend==FrameGenerationBackend::Dlss)||active.dlssgSm86)active.dlssgLite=defaults.dlssgLite;
         if(!(multiplier>1&&frameGenerationBackend==FrameGenerationBackend::Vfg)){
             active.vfgAutoRegulate=defaults.vfgAutoRegulate;
             active.vfgPerfOptimized=defaults.vfgPerfOptimized;

@@ -101,6 +101,20 @@ int main() {
     verify(hardwareSupports(HardwareEffect::NvidiaAmpere,devices[2]));
     verify(!hardwareSupports(HardwareEffect::NvidiaAmpere,devices[3]));
     verify(!hardwareSupports(HardwareEffect::NvidiaAmpere,devices[6]));
+    // dlssg_for_sm86 INT8 DLSS SR/FG ("DLSS 4.5 · 30系优化版"): RTX 20 (Turing) and RTX 30 (Ampere) only.
+    verify(hardwareSupports(HardwareEffect::NvidiaSm86,ampereGpu));
+    EffectGpu turingGpu{};turingGpu.vendor=0x10DE;turingGpu.rtx=true;turingGpu.turing=true;
+    verify(hardwareSupports(HardwareEffect::NvidiaSm86,turingGpu));
+    EffectGpu nonRtxTuring{};nonRtxTuring.vendor=0x10DE;nonRtxTuring.turing=true;
+    verify(!hardwareSupports(HardwareEffect::NvidiaSm86,nonRtxTuring));
+    verify(!hardwareSupports(HardwareEffect::NvidiaSm86,devices[1]));
+    verify(!hardwareSupports(HardwareEffect::NvidiaSm86,devices[2]));
+    verify(!hardwareSupports(HardwareEffect::NvidiaSm86,devices[3]));
+    verify(!hardwareSupports(HardwareEffect::NvidiaSm86,devices[4]));
+    verify(!hardwareSupports(HardwareEffect::NvidiaSm86,devices[5]));
+    verify(!hardwareSupports(HardwareEffect::NvidiaSm86,devices[6]));
+    verify(!hardwareSupports(HardwareEffect::NvidiaSm86,devices[7]));
+    verify(!hardwareSupports(HardwareEffect::NvidiaSm86,rdna3Gpu));
     verify(rdna3::validExtent(1920,1080)&&rdna3::validExtent(2560,800));
     verify(!rdna3::validExtent(3840,2160)&&!rdna3::validExtent(2560,1080)&&!rdna3::validExtent(0,1080));
     rdna3::Evaluate packet;verify(rdna3::validHeader(packet.h,rdna3::Op::Evaluate,sizeof(packet)));

@@ -659,6 +659,22 @@ void QmlPlayerBridge::setNodeMode(int mode) {
     // Save before changing the live mode; an unwritable/corrupt file cannot
     // silently discard the configuration the user is about to leave.
     if (!impl_->facade.saveChainSession(candidate)) { emit notice(uiText(impl_->facade.error()), true); return; }
+    if (engine::sm86RestartRequired(next)) {
+        // The other mode's configuration carries a dlssg_for_sm86 profile that
+        // cannot be mounted into this process; stage it and ask for a restart.
+        const bool fresh = !impl_->sm86Stage;
+        impl_->captureSm86Stage(previousSettings);
+        impl_->facade.setPending(next);
+        impl_->session = impl_->savedSession = candidate;
+        impl_->restoreConfiguration(configuration);
+        impl_->revalidate();
+        impl_->options = engine::PlayerOptions::from(next, engine::runtimeOrder(impl_->activeRuntime()));
+        impl_->saveSm86Prefs(next);
+        if (fresh && impl_->sm86RestartSuggested) impl_->sm86RestartSuggested();
+        emitChainChanged();
+        emit settingsChanged();
+        return;
+    }
     if (!impl_->facade.applySettings(next,engine::runtimeOrder(configuration.chain))) {
         impl_->facade.setPending(previousSettings);
         if (!impl_->facade.saveChainSession(previousSession))
@@ -841,7 +857,7 @@ int QmlPlayerBridge::addEffect(const QString& type, bool residualStack) {
         emit notice(cap.value("reason").toString(), true);
         return -1;
     }
-    const bool fgType=type==QLatin1String("dlss-fg")||type==QLatin1String("xess-fg")||
+    const bool fgType=type==QLatin1String("dlss-fg")||type==QLatin1String("dlsssm86-fg")||type==QLatin1String("xess-fg")||
         type==QLatin1String("fsr3-fg")||type==QLatin1String("fsr4-fg")||type==QLatin1String("vfg-fg")||type==QLatin1String("amdvfg-fg")||type==QLatin1String("anr-fg")||type==QLatin1String("amdfrc-fg")||type==QLatin1String("rife-fg");
     const auto fgBackend=type==QLatin1String("rife-fg")?engine::FrameGenerationBackend::Rife:type==QLatin1String("amdfrc-fg")?engine::FrameGenerationBackend::AmdFrc:type==QLatin1String("anr-fg")?engine::FrameGenerationBackend::Anr:(type==QLatin1String("vfg-fg")||type==QLatin1String("amdvfg-fg"))?engine::FrameGenerationBackend::Vfg:type==QLatin1String("fsr4-fg")?engine::FrameGenerationBackend::Fsr4:
         type==QLatin1String("fsr3-fg")?engine::FrameGenerationBackend::Fsr:
@@ -863,6 +879,10 @@ int QmlPlayerBridge::addEffect(const QString& type, bool residualStack) {
         auto pending = settings();
         if (fg){
             pending.frameGenerationBackend=fgBackend;
+            if (fgBackend == engine::FrameGenerationBackend::Dlss) {
+                pending.dlssgSm86 = type == QLatin1String("dlsssm86-fg");
+                if (pending.dlssgSm86) pending.dlssgLite = false;
+            } else pending.dlssgSm86 = false;
             if (fgBackend == engine::FrameGenerationBackend::Vfg && primaryGpuVendor() == 0x1002u) {
                 pending.vfgPerfOptimized = true;
                 if (pending.vfgQuality != 1u && pending.vfgQuality != 2u)
@@ -918,10 +938,20 @@ int QmlPlayerBridge::addEffect(const QString& type, bool residualStack) {
             }
         } else c.nodes[index].enabled = true;
         impl_->draftGlobals = engine::ChainGlobalSettings::capture(pending);
+        // dlssg_for_sm86 flags live on the pending settings, not in the draft
+        // globals, so hand the pending copy to revalidate before it runs.
+        impl_->facade.setPending(pending);
         if (!impl_->revalidate(true, &previous)) {
             const auto error = impl_->validation.message; c = *before; impl_->layout = oldLayout;
             impl_->draftGlobals = oldGlobals;
             impl_->facade.setPending(previous); impl_->revalidate(); emit notice(uiText(error), true); return -1;
+        }
+        if (fg) {
+            const auto applied = impl_->facade.pendingSettings();
+            impl_->prefs[QStringLiteral("dlssgSm86")] = applied.dlssgSm86;
+            if (fgBackend == engine::FrameGenerationBackend::Dlss && applied.dlssgSm86)
+                impl_->prefs[QStringLiteral("dlssgPerformance")] = false;
+            if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "dlssg_for_sm86 preference not saved");
         }
         if (info->type == engine::EffectType::NrEnhance) impl_->selectedNr = index;
         if (info->type == engine::EffectType::Color) impl_->selectedColour = index;
@@ -941,6 +971,10 @@ int QmlPlayerBridge::addEffect(const QString& type, bool residualStack) {
         c.fgMultiplier=normalizeFgMultiplier(c.fgMultiplier,fgBackend,fgCeiling);
         auto next=previous;engine::fromChain(c,next);
         next.frameGenerationBackend=fgBackend;
+        if (fgBackend == engine::FrameGenerationBackend::Dlss) {
+            next.dlssgSm86 = type == QLatin1String("dlsssm86-fg");
+            if (next.dlssgSm86) next.dlssgLite = false;
+        } else next.dlssgSm86 = false;
         if (fgBackend == engine::FrameGenerationBackend::Vfg && primaryGpuVendor() == 0x1002u) {
             next.vfgPerfOptimized = true;
             if (next.vfgQuality != 1u && next.vfgQuality != 2u)
@@ -949,10 +983,14 @@ int QmlPlayerBridge::addEffect(const QString& type, bool residualStack) {
         impl_->validation=engine::validateChain(c);
         if(!impl_->validation.accepted||!next.validate().empty()||
            !unavailableEffects(next).isEmpty()||
-           !impl_->facade.applySettings(next,engine::runtimeOrder(c))) {
+           !impl_->applyOrStageSm86(next,engine::runtimeOrder(c),c,previous)) {
             c=before;impl_->facade.setPending(previous);impl_->validation=engine::validateChain(c);
             emit notice(tr("补帧选择未被接受，保留原设置；请检查倍率和后端能力"),true);return -1;
         }
+        impl_->prefs[QStringLiteral("dlssgSm86")]=next.dlssgSm86;
+        if (fgBackend == engine::FrameGenerationBackend::Dlss && next.dlssgSm86)
+            impl_->prefs[QStringLiteral("dlssgPerformance")]=false;
+        if(!impl_->savePrefs())veyra::log::warn("ui-prefs","dlssg_for_sm86 preference not saved");
         impl_->options=engine::PlayerOptions::from(next,engine::runtimeOrder(c));
         emit settingsChanged();emitChainChanged();return slot;
     }

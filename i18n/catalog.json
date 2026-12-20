@@ -3389,6 +3389,20 @@
    "tr": "DLSS 4 · Klasik Kararlı (K · Düşük GPU)"
   },
   {
+   "zh": "DLSS 4.5 · 30系优化版（INT8 加速 · 2X～6X）",
+   "src": "src/ui/bridge/FrameGeneration.cpp",
+   "zh-TW": "DLSS 4.5 · 30 系最佳化版（INT8 加速 · 2X～6X）",
+   "en": "DLSS 4.5 · 30-Series Optimized (INT8 Accelerated · 2X–6X)",
+   "ja": "DLSS 4.5 · 30 シリーズ最適化版（INT8 高速化 · 2X～6X）",
+   "ko": "DLSS 4.5 · 30 시리즈 최적화 버전 (INT8 가속 · 2X～6X)",
+   "es": "DLSS 4.5 · Optimizado serie 30 (Acelerado INT8 · 2X–6X)",
+   "fr": "DLSS 4.5 · Optimisé série 30 (Accéléré INT8 · 2X–6X)",
+   "de": "DLSS 4.5 · 30er-Optimiert (INT8-beschleunigt · 2X–6X)",
+   "pt-BR": "DLSS 4.5 · Otimizado série 30 (Acelerado INT8 · 2X–6X)",
+   "ru": "DLSS 4.5 · Оптимизация для 30-й серии (Ускорение INT8 · 2X–6X)",
+   "tr": "DLSS 4.5 · 30 Serisi Optimize (INT8 Hızlandırmalı · 2X–6X)"
+  },
+  {
    "zh": "DLSS 4.5 · 低清强化版（L · 适合 720p/1080p）",
    "src": "src/ui/bridge/Enhancement.cpp",
    "zh-TW": "DLSS 4.5 · 低清強化版（L · 適合 720p/1080p）",
@@ -6973,6 +6987,20 @@
    "tr": "RIFE (AI Video FG · 2X / 3X)"
   },
   {
+   "zh": "RTX 20 / 30 系专属：dlssg_for_sm86 的 INT8 加速 DLSS 补帧，支持 2X～6X；切换档位需要重启软件",
+   "src": "src/ui/bridge/FrameGeneration.cpp",
+   "zh-TW": "RTX 20 / 30 系專屬：dlssg_for_sm86 的 INT8 加速 DLSS 補幀，支援 2X～6X；切換檔位需重新啟動軟體",
+   "en": "Exclusive to RTX 20 / 30 series: INT8-accelerated DLSS frame generation from dlssg_for_sm86, 2X–6X supported; changing the level requires restarting the app",
+   "ja": "RTX 20 / 30 シリーズ専用：dlssg_for_sm86 による INT8 高速化 DLSS フレーム生成、2X～6X 対応。設定の切り替えにはソフトの再起動が必要です",
+   "ko": "RTX 20 / 30 시리즈 전용: dlssg_for_sm86의 INT8 가속 DLSS 프레임 생성, 2X～6X 지원. 단계를 바꾸려면 소프트웨어를 다시 시작해야 합니다",
+   "es": "Exclusivo para RTX 20 / 30: generación de fotogramas DLSS acelerada en INT8 de dlssg_for_sm86, compatible con 2X–6X; cambiar el nivel requiere reiniciar el software",
+   "fr": "Exclusif aux RTX 20 / 30 : génération d’images DLSS accélérée en INT8 par dlssg_for_sm86, compatible 2X–6X ; changer de niveau nécessite de redémarrer le logiciel",
+   "de": "Exklusiv für RTX 20 / 30: INT8-beschleunigte DLSS-Frame-Generierung von dlssg_for_sm86, unterstützt 2X–6X; ein Stufenwechsel erfordert einen Neustart der Software",
+   "pt-BR": "Exclusivo para RTX 20 / 30: geração de quadros DLSS acelerada em INT8 do dlssg_for_sm86, com suporte a 2X–6X; mudar o nível exige reiniciar o software",
+   "ru": "Только для RTX 20 / 30: DLSS-генерация кадров с INT8-ускорением из dlssg_for_sm86, поддержка 2X–6X; смена уровня требует перезапуска программы",
+   "tr": "RTX 20 / 30 serisine özel: dlssg_for_sm86'dan INT8 hızlandırmalı DLSS kare oluşturma, 2X–6X desteklenir; seviye değiştirmek için yazılımı yeniden başlatmak gerekir"
+  },
+  {
    "zh": "RTX 30 兼容模式 · 支持 2X～8X；建议优先 2X 高或中档",
    "src": "src/ui/bridge/FrameGeneration.cpp",
    "zh-TW": "RTX 30 相容模式 · 支援 2X～8X；建議優先 2X 高或中檔",
@@ -9309,6 +9337,34 @@
    "pt-BR": "[Nativo] {} · {}",
    "ru": "[родной] {} · {}",
    "tr": "[Yerel] {} · {}"
+  },
+  {
+   "zh": "dlssg_for_sm86 只能在 NGX 核心首次初始化之前挂载，需要重启 Veyra",
+   "src": "src/ngx/Sm86Mod.cpp",
+   "zh-TW": "dlssg_for_sm86 只能在 NGX 核心首次初始化之前掛載，需要重新啟動 Veyra",
+   "en": "dlssg_for_sm86 can only be mounted before the NGX core is first initialized; restart Veyra",
+   "ja": "dlssg_for_sm86 は NGX コアの初回初期化前にのみマウントできます。Veyra を再起動してください",
+   "ko": "dlssg_for_sm86은 NGX 코어가 처음 초기화되기 전에만 마운트할 수 있습니다. Veyra를 다시 시작하세요",
+   "es": "dlssg_for_sm86 solo puede montarse antes de que el núcleo NGX se inicialice por primera vez; reinicie Veyra",
+   "fr": "dlssg_for_sm86 ne peut être monté qu'avant la première initialisation du noyau NGX ; redémarrez Veyra",
+   "de": "dlssg_for_sm86 kann nur vor der ersten Initialisierung des NGX-Kerns eingebunden werden; Veyra neu starten",
+   "pt-BR": "dlssg_for_sm86 só pode ser montado antes de o núcleo NGX ser inicializado pela primeira vez; reinicie o Veyra",
+   "ru": "dlssg_for_sm86 можно подключить только до первой инициализации ядра NGX; перезапустите Veyra",
+   "tr": "dlssg_for_sm86 yalnızca NGX çekirdeği ilk kez başlatılmadan önce bağlanabilir; Veyra'yı yeniden başlatın"
+  },
+  {
+   "zh": "dlssg_for_sm86 已挂载，与当前 DLSS 选择冲突，需要重启 Veyra",
+   "src": "src/ngx/Sm86Mod.cpp",
+   "zh-TW": "dlssg_for_sm86 已掛載，與目前的 DLSS 選擇衝突，需要重新啟動 Veyra",
+   "en": "dlssg_for_sm86 is already mounted and conflicts with the current DLSS selection; restart Veyra",
+   "ja": "dlssg_for_sm86 は既にマウントされており、現在の DLSS 選択と競合します。Veyra を再起動してください",
+   "ko": "dlssg_for_sm86이 이미 마운트되어 현재 DLSS 선택과 충돌합니다. Veyra를 다시 시작하세요",
+   "es": "dlssg_for_sm86 ya está montado y entra en conflicto con la selección DLSS actual; reinicie Veyra",
+   "fr": "dlssg_for_sm86 est déjà monté et entre en conflit avec la sélection DLSS actuelle ; redémarrez Veyra",
+   "de": "dlssg_for_sm86 ist bereits eingebunden und steht im Konflikt mit der aktuellen DLSS-Auswahl; Veyra neu starten",
+   "pt-BR": "dlssg_for_sm86 já está montado e entra em conflito com a seleção DLSS atual; reinicie o Veyra",
+   "ru": "dlssg_for_sm86 уже подключён и конфликтует с текущим выбором DLSS; перезапустите Veyra",
+   "tr": "dlssg_for_sm86 zaten bağlı ve mevcut DLSS seçimiyle çakışıyor; Veyra'yı yeniden başlatın"
   },
   {
    "zh": "{} {}X 补帧初始化失败，未替换后端或降低倍率；请查看任务诊断日志",
@@ -16130,6 +16186,20 @@
    "tr": "İlk sonucu şuna küçült"
   },
   {
+   "zh": "写入 dlssg_sm86.ini 失败：",
+   "src": "src/ngx/Sm86Mod.cpp",
+   "zh-TW": "寫入 dlssg_sm86.ini 失敗：",
+   "en": "Failed to write dlssg_sm86.ini: ",
+   "ja": "dlssg_sm86.ini の書き込みに失敗しました：",
+   "ko": "dlssg_sm86.ini 쓰기 실패: ",
+   "es": "Error al escribir dlssg_sm86.ini: ",
+   "fr": "Échec de l'écriture de dlssg_sm86.ini : ",
+   "de": "Schreiben von dlssg_sm86.ini fehlgeschlagen: ",
+   "pt-BR": "Falha ao gravar dlssg_sm86.ini: ",
+   "ru": "Не удалось записать dlssg_sm86.ini: ",
+   "tr": "dlssg_sm86.ini yazılamadı: "
+  },
+  {
    "zh": "写入回放文件失败（磁盘已满或没有写入权限？）",
    "src": "src/engine/LiveRecorder.cpp",
    "zh-TW": "寫入回放檔案失敗（磁碟已滿或沒有寫入權限？）",
@@ -17724,6 +17794,20 @@
    "pt-BR": "Adicionar à fila de exportação",
    "ru": "Добавить в очередь экспорта",
    "tr": "Dışa aktarma kuyruğuna ekle"
+  },
+  {
+   "zh": "加载 dlssg_for_sm86 代理失败（Win32 {}）：{}",
+   "src": "src/ngx/Sm86Mod.cpp",
+   "zh-TW": "載入 dlssg_for_sm86 代理失敗（Win32 {}）：{}",
+   "en": "Failed to load the dlssg_for_sm86 proxy (Win32 {}): {}",
+   "ja": "dlssg_for_sm86 プロキシの読み込みに失敗しました（Win32 {}）：{}",
+   "ko": "dlssg_for_sm86 프록시 로드 실패(Win32 {}): {}",
+   "es": "Error al cargar el proxy dlssg_for_sm86 (Win32 {}): {}",
+   "fr": "Échec du chargement du proxy dlssg_for_sm86 (Win32 {}) : {}",
+   "de": "Laden des dlssg_for_sm86-Proxys fehlgeschlagen (Win32 {}): {}",
+   "pt-BR": "Falha ao carregar o proxy dlssg_for_sm86 (Win32 {}): {}",
+   "ru": "Не удалось загрузить прокси dlssg_for_sm86 (Win32 {}): {}",
+   "tr": "dlssg_for_sm86 proxy'si yüklenemedi (Win32 {}): {}"
   },
   {
    "zh": "加载中",
@@ -20653,7 +20737,7 @@
   },
   {
    "zh": "否",
-   "src": "qml/SettingsPage.qml",
+   "src": "qml/Main.qml",
    "zh-TW": "否",
    "en": "No",
    "ja": "いいえ",
@@ -28812,6 +28896,20 @@
    "pt-BR": "Selecionado",
    "ru": "Выбрано",
    "tr": "Seçildi"
+  },
+  {
+   "zh": "已选择 DLSS 4.5 · 30系优化版（INT8 加速）设置。该模式在启动时挂载，切换档位需要重启 Veyra 才能生效。现在重启吗？当前播放或串流将停止。",
+   "src": "qml/Main.qml",
+   "zh-TW": "已選擇 DLSS 4.5 · 30 系最佳化版（INT8 加速）設定。此模式會在啟動時掛載，切換檔位需要重新啟動 Veyra 才能生效。現在重新啟動嗎？目前的播放或串流將停止。",
+   "en": "DLSS 4.5 · 30-Series Optimized (INT8 Accelerated) is selected. This mode is mounted at startup, so changing the level requires restarting Veyra to take effect. Restart now? Current playback or streaming will stop.",
+   "ja": "DLSS 4.5 · 30 シリーズ最適化版（INT8 高速化）が選択されています。このモードは起動時にマウントされるため、設定を切り替えるには Veyra の再起動が必要です。今すぐ再起動しますか？再生中の映像やストリーミングは停止します。",
+   "ko": "DLSS 4.5 · 30 시리즈 최적화 버전(INT8 가속)이 선택되었습니다. 이 모드는 시작 시 마운트되므로 단계를 바꾸려면 Veyra를 다시 시작해야 적용됩니다. 지금 다시 시작할까요? 재생 중인 영상이나 스트리밍은 중단됩니다.",
+   "es": "Se seleccionó DLSS 4.5 · Optimizado serie 30 (Acelerado INT8). Este modo se monta al iniciar, así que cambiar el nivel requiere reiniciar Veyra para que surta efecto. ¿Reiniciar ahora? La reproducción actual o la transmisión se detendrá.",
+   "fr": "DLSS 4.5 · Optimisé série 30 (Accéléré INT8) est sélectionné. Ce mode est monté au démarrage, changer de niveau nécessite donc de redémarrer Veyra pour prendre effet. Redémarrer maintenant ? La lecture ou le streaming en cours s'arrêtera.",
+   "de": "DLSS 4.5 · 30er-Optimiert (INT8-beschleunigt) ist ausgewählt. Dieser Modus wird beim Start eingebunden; ein Stufenwechsel erfordert einen Neustart von Veyra. Jetzt neu starten? Die aktuelle Wiedergabe oder das Streaming wird gestoppt.",
+   "pt-BR": "DLSS 4.5 · Otimizado série 30 (Acelerado INT8) selecionado. Este modo é montado na inicialização, então mudar o nível exige reiniciar o Veyra para ter efeito. Reiniciar agora? A reprodução ou transmissão atual irá parar.",
+   "ru": "Выбран режим DLSS 4.5 · Оптимизация для 30-й серии (Ускорение INT8). Этот режим подключается при запуске, поэтому смена уровня требует перезапуска Veyra. Перезагрузите сейчас? Текущее воспроизведение или потоковая передача прекратится.",
+   "tr": "DLSS 4.5 · 30 Serisi Optimize (INT8 Hızlandırmalı) seçildi. Bu mod başlangıçta bağlanır; seviyeyi değiştirmek için Veyra'yı yeniden başlatmak gerekir. Şimdi yeniden başlatılsın mı? Mevcut oynatma veya yayın durur."
   },
   {
    "zh": "已选设备（未连接）",
@@ -52419,6 +52517,20 @@
    "tr": "amdxcffx64.dll veya FidelityFX bileşenleri eksik (lütfen amdxcffx64.dll dosyasını runtime_local/amd/fidelityfx klasörüne yerleştirin)"
   },
   {
+   "zh": "缺少 dlssg_for_sm86 组件：",
+   "src": "src/ngx/Sm86Mod.cpp",
+   "zh-TW": "缺少 dlssg_for_sm86 元件：",
+   "en": "Missing dlssg_for_sm86 components: ",
+   "ja": "dlssg_for_sm86 コンポーネントが見つかりません：",
+   "ko": "dlssg_for_sm86 구성 요소가 없습니다: ",
+   "es": "Faltan componentes de dlssg_for_sm86: ",
+   "fr": "Composants dlssg_for_sm86 manquants : ",
+   "de": "dlssg_for_sm86-Komponenten fehlen: ",
+   "pt-BR": "Componentes do dlssg_for_sm86 ausentes: ",
+   "ru": "Отсутствуют компоненты dlssg_for_sm86: ",
+   "tr": "dlssg_for_sm86 bileşenleri eksik: "
+  },
+  {
    "zh": "缺少 nvVFXVideoFrameGeneration.dll（请放入 runtime/amd-vfg 或 runtime/nvidia-vfg）",
    "src": "src/ui/bridge/Hardware.cpp",
    "zh-TW": "缺少 nvVFXVideoFrameGeneration.dll（請放入 runtime/amd-vfg 或 runtime/nvidia-vfg）",
@@ -65873,6 +65985,20 @@
    "tr": "AMD ekran kartı gerekir (AMD sürücüsündeki AMF çalışma zamanı)"
   },
   {
+   "zh": "需要 NVIDIA RTX 20 / 30 系显卡",
+   "src": "src/ui/bridge/Hardware.cpp",
+   "zh-TW": "需要 NVIDIA RTX 20 / 30 系顯示卡",
+   "en": "Requires an NVIDIA RTX 20 / 30 series GPU",
+   "ja": "NVIDIA RTX 20 / 30 シリーズの GPU が必要です",
+   "ko": "NVIDIA RTX 20 / 30 시리즈 GPU가 필요합니다",
+   "es": "Requiere una GPU NVIDIA RTX de la serie 20 / 30",
+   "fr": "Nécessite un GPU NVIDIA RTX série 20 / 30",
+   "de": "Erfordert eine NVIDIA RTX 20 / 30-GPU",
+   "pt-BR": "Requer uma GPU NVIDIA RTX da série 20 / 30",
+   "ru": "Требуется видеокарта NVIDIA RTX 20 / 30 серии",
+   "tr": "NVIDIA RTX 20 / 30 serisi GPU gerekir"
+  },
+  {
    "zh": "需要 NVIDIA RTX 30 / 40 / 50 或 AMD 显卡",
    "src": "src/ui/bridge/Hardware.cpp",
    "zh-TW": "需要 NVIDIA RTX 30 / 40 / 50 或 AMD 顯示卡",
@@ -66084,7 +66210,7 @@
   },
   {
    "zh": "需要重启软件",
-   "src": "qml/SettingsPage.qml",
+   "src": "qml/Main.qml",
    "zh-TW": "需要重新啟動軟體",
    "en": "Restart required",
    "ja": "再起動が必要です",
@@ -70127,6 +70253,76 @@
    "pt-BR": "; ver o log para mais detalhes",
    "ru": "; см. журнал для деталей",
    "tr": "; ayrıntılar için günlüğe bakın"
+  },
+  {
+   "zh": "DLSS 4.5 · 30系优化版（M · INT8 精准 · 鬼影更少）",
+   "src": "src/ui/bridge/Enhancement.cpp",
+   "zh-TW": "DLSS 4.5 · 30 系最佳化版（M · INT8 精準 · 殘影更少）",
+   "en": "DLSS 4.5 · 30-Series Optimized (M · INT8 Precision · Less Ghosting)",
+   "ja": "DLSS 4.5 · 30 シリーズ最適化版（M · INT8 高精度 · 残像低減）",
+   "ko": "DLSS 4.5 · 30 시리즈 최적화 버전 (M · INT8 정밀 · 잔상 감소)",
+   "es": "DLSS 4.5 · Optimizado serie 30 (M · Precisión INT8 · Menos estelas)",
+   "fr": "DLSS 4.5 · Optimisé série 30 (M · Précision INT8 · Moins de traînées)",
+   "de": "DLSS 4.5 · 30er-Optimiert (M · INT8-Präzision · Weniger Ghosting)",
+   "pt-BR": "DLSS 4.5 · Otimizado série 30 (M · Precisão INT8 · Menos fantasmas)",
+   "ru": "DLSS 4.5 · Оптимизация для 30-й серии (M · Точность INT8 · Меньше шлейфов)",
+   "tr": "DLSS 4.5 · 30 Serisi Optimize (M · INT8 Hassas · Daha Az Gölgelenme)"
+  },
+  {
+   "zh": "DLSS 4.5 · 30系优化版（M · INT8 性能 · 加速更强）",
+   "src": "src/ui/bridge/Enhancement.cpp",
+   "zh-TW": "DLSS 4.5 · 30 系最佳化版（M · INT8 效能 · 加速更強）",
+   "en": "DLSS 4.5 · 30-Series Optimized (M · INT8 Performance · Faster)",
+   "ja": "DLSS 4.5 · 30 シリーズ最適化版（M · INT8 パフォーマンス · より高速）",
+   "ko": "DLSS 4.5 · 30 시리즈 최적화 버전 (M · INT8 성능 · 더 빠른 가속)",
+   "es": "DLSS 4.5 · Optimizado serie 30 (M · Rendimiento INT8 · Más rápido)",
+   "fr": "DLSS 4.5 · Optimisé série 30 (M · Performances INT8 · Plus rapide)",
+   "de": "DLSS 4.5 · 30er-Optimiert (M · INT8-Leistung · Schneller)",
+   "pt-BR": "DLSS 4.5 · Otimizado série 30 (M · Desempenho INT8 · Mais rápido)",
+   "ru": "DLSS 4.5 · Оптимизация для 30-й серии (M · Производительность INT8 · Быстрее)",
+   "tr": "DLSS 4.5 · 30 Serisi Optimize (M · INT8 Performans · Daha Hızlı)"
+  },
+  {
+   "zh": "DLSS 4.5 · 30系优化版（L · INT8 精准 · 适合 720p/1080p）",
+   "src": "src/ui/bridge/Enhancement.cpp",
+   "zh-TW": "DLSS 4.5 · 30 系最佳化版（L · INT8 精準 · 適合 720p/1080p）",
+   "en": "DLSS 4.5 · 30-Series Optimized (L · INT8 Precision · Best for 720p/1080p)",
+   "ja": "DLSS 4.5 · 30 シリーズ最適化版（L · INT8 高精度 · 720p/1080p 向け）",
+   "ko": "DLSS 4.5 · 30 시리즈 최적화 버전 (L · INT8 정밀 · 720p/1080p 추천)",
+   "es": "DLSS 4.5 · Optimizado serie 30 (L · Precisión INT8 · 720p/1080p)",
+   "fr": "DLSS 4.5 · Optimisé série 30 (L · Précision INT8 · 720p/1080p)",
+   "de": "DLSS 4.5 · 30er-Optimiert (L · INT8-Präzision · Für 720p/1080p)",
+   "pt-BR": "DLSS 4.5 · Otimizado série 30 (L · Precisão INT8 · 720p/1080p)",
+   "ru": "DLSS 4.5 · Оптимизация для 30-й серии (L · Точность INT8 · 720p/1080p)",
+   "tr": "DLSS 4.5 · 30 Serisi Optimize (L · INT8 Hassas · 720p/1080p için)"
+  },
+  {
+   "zh": "DLSS 4.5 · 30系优化版（L · INT8 性能 · 适合 720p/1080p）",
+   "src": "src/ui/bridge/Enhancement.cpp",
+   "zh-TW": "DLSS 4.5 · 30 系最佳化版（L · INT8 效能 · 適合 720p/1080p）",
+   "en": "DLSS 4.5 · 30-Series Optimized (L · INT8 Performance · Best for 720p/1080p)",
+   "ja": "DLSS 4.5 · 30 シリーズ最適化版（L · INT8 パフォーマンス · 720p/1080p 向け）",
+   "ko": "DLSS 4.5 · 30 시리즈 최적화 버전 (L · INT8 성능 · 720p/1080p 추천)",
+   "es": "DLSS 4.5 · Optimizado serie 30 (L · Rendimiento INT8 · 720p/1080p)",
+   "fr": "DLSS 4.5 · Optimisé série 30 (L · Performances INT8 · 720p/1080p)",
+   "de": "DLSS 4.5 · 30er-Optimiert (L · INT8-Leistung · Für 720p/1080p)",
+   "pt-BR": "DLSS 4.5 · Otimizado série 30 (L · Desempenho INT8 · 720p/1080p)",
+   "ru": "DLSS 4.5 · Оптимизация для 30-й серии (L · Производительность INT8 · 720p/1080p)",
+   "tr": "DLSS 4.5 · 30 Serisi Optimize (L · INT8 Performans · 720p/1080p için)"
+  },
+  {
+   "zh": "dlssg_for_sm86 已按另一档超分档位（M/L · 精准/性能）加载，需要重启 Veyra",
+   "src": "src/ngx/Sm86Mod.cpp",
+   "zh-TW": "dlssg_for_sm86 已按另一檔超分檔位（M/L · 精準/效能）載入，需要重新啟動 Veyra",
+   "en": "dlssg_for_sm86 is already loaded with another SR tier (M/L · Precision/Performance); restart Veyra",
+   "ja": "dlssg_for_sm86 は別の超解像ティア（M/L · 高精度/パフォーマンス）で読み込まれています。Veyra を再起動してください",
+   "ko": "dlssg_for_sm86이 다른 초해상도 등급(M/L · 정밀/성능)으로 이미 로드되었습니다. Veyra를 다시 시작하세요",
+   "es": "dlssg_for_sm86 ya está cargado con otro nivel de SR (M/L · Precisión/Rendimiento); reinicie Veyra",
+   "fr": "dlssg_for_sm86 est déjà chargé avec un autre niveau SR (M/L · Précision/Performances) ; redémarrez Veyra",
+   "de": "dlssg_for_sm86 ist bereits mit einer anderen SR-Stufe (M/L · Präzision/Leistung) geladen; Veyra neu starten",
+   "pt-BR": "dlssg_for_sm86 já está carregado com outro nível de SR (M/L · Precisão/Desempenho); reinicie o Veyra",
+   "ru": "dlssg_for_sm86 уже загружен с другим уровнем SR (M/L · Точность/Производительность); перезапустите Veyra",
+   "tr": "dlssg_for_sm86 zaten başka bir SR kademesiyle (M/L · Hassas/Performans) yüklü; Veyra'yı yeniden başlatın"
   }
  ]
 }

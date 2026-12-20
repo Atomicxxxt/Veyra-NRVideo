@@ -25,6 +25,7 @@
 #include <QScopedValueRollback>
 #include "veyra/ui/EffectAvailability.h"
 #include "veyra/engine/FrameGenerationSelection.h"
+#include "veyra/engine/Sm86Policy.h"
 #include "veyra/ui/QmlExportQueueModel.h"
 #include "veyra/ui/PlaylistModel.h"
 #include "veyra/ui/UpdateChecker.h"
@@ -359,6 +360,26 @@ struct QmlPlayerBridge::Impl {
     std::wstring exportOutput;
     QString exportStatus;
     engine::PlayerOptions options;
+
+    // dlssg_for_sm86 profile changes (DLSS 4.5 · 30系优化版: INT8 FG and the
+    // INT8 SR precision/performance tiers of presets M/L) cannot switch a live session: the proxy mounts into the
+    // NGX core once per process, before its first init. The choice is staged,
+    // persisted and the user is asked to restart; declining restores this
+    // snapshot. Only the two preference keys this feature owns are kept, so
+    // unrelated preference edits are never reverted.
+    struct Sm86Stage {
+        engine::EnhancementSettings settings;
+        engine::EffectChain chain, acceptedChain;
+        engine::NodeGraphLayout layout;
+        engine::ChainGlobalSettings draftGlobals;
+        engine::PlayerOptions options;
+        engine::ChainValidation validation;
+        engine::ChainSession session, savedSession;
+        QVariant dlssgSm86, dlssgPerformance;   // invalid = key absent before staging
+    };
+    std::optional<Sm86Stage> sm86Stage;
+    std::optional<Sm86Stage> sm86Live;   // last settled live state (restore target)
+    std::function<void()> sm86RestartSuggested;
 
     // The export job manager is the real thing: state, progress and encoded
     // counts come from its snapshot.
@@ -1189,6 +1210,59 @@ struct QmlPlayerBridge::Impl {
         if (current == savedSession) return true;
         if (!facade.saveChainSession(current)) return false;
         session = savedSession = current;
+        if (!sm86Stage) refreshSm86Baseline();
+        return true;
+    }
+
+    // Staging happens deep inside transactions that already touched the draft
+    // state, so the undo target is the last settled live state kept in sm86Live,
+    // never the half-mutated state at the moment of capture.
+    void refreshSm86Baseline() {
+        Sm86Stage live;
+        live.settings = facade.pendingSettings();
+        live.chain = chain; live.acceptedChain = acceptedChain; live.layout = layout;
+        live.draftGlobals = draftGlobals; live.options = options; live.validation = validation;
+        live.session = session; live.savedSession = savedSession;
+        sm86Live = std::move(live);
+    }
+    void captureSm86Stage(const engine::EnhancementSettings& prior) {
+        if (sm86Stage) return;
+        Sm86Stage undo = sm86Live.value_or(Sm86Stage{});
+        if (!sm86Live) {
+            undo.chain = chain; undo.acceptedChain = acceptedChain; undo.layout = layout;
+            undo.draftGlobals = draftGlobals; undo.options = options; undo.validation = validation;
+            undo.session = session; undo.savedSession = savedSession;
+        }
+        undo.settings = prior;
+        undo.dlssgSm86 = prefs.value(QStringLiteral("dlssgSm86"));
+        undo.dlssgPerformance = prefs.value(QStringLiteral("dlssgPerformance"));
+        sm86Stage = std::move(undo);
+    }
+    void saveSm86Prefs(const engine::EnhancementSettings& s) {
+        prefs[QStringLiteral("dlssgSm86")] = s.dlssgSm86;
+        prefs[QStringLiteral("dlssgPerformance")] = s.dlssgLite;
+        if (!savePrefs()) veyra::log::warn("ui-prefs", "dlssg_for_sm86 preference not saved");
+    }
+    // Settings-level commit: a restart-required dlssg_for_sm86 profile is staged
+    // (no engine request; the engine keeps running the old profile) instead of
+    // applied, and the user is asked to restart once per stage.
+    bool applyOrStageSm86(const engine::EnhancementSettings& s, const std::optional<engine::ChainRuntimeOrder>& order,
+                          const engine::EffectChain& projected, const engine::EnhancementSettings& prior) {
+        if (engine::sm86RestartRequired(s)) {
+            const bool fresh = !sm86Stage;
+            captureSm86Stage(prior);
+            facade.setPending(s);
+            acceptedChain = projected;
+            options = engine::PlayerOptions::from(s, order);
+            saveSm86Prefs(s);
+            if (!persistSession()) veyra::log::warn("ui-session", "dlssg_for_sm86 session not saved");
+            if (fresh && sm86RestartSuggested) sm86RestartSuggested();
+            return true;
+        }
+        if (!facade.applySettings(s, order)) return false;
+        sm86Stage.reset();
+        options = engine::PlayerOptions::from(s, order);
+        refreshSm86Baseline();
         return true;
     }
 
@@ -1270,7 +1344,21 @@ struct QmlPlayerBridge::Impl {
         }
         if (fgRollback || srRollback || nrEnableRollback || srEnableRollback)
             options=engine::PlayerOptions::from(restored,engine::runtimeOrder(acceptedChain));
+        if (sm86Stage && restored != before) {
+            // An engine rejection rolled a pending request back underneath the
+            // dlssg_for_sm86 stage: persist what the engine kept and re-arm the
+            // stage from the rolled-back state, or drop it if nothing is staged
+            // any more.
+            sm86Stage.reset();
+            prefs[QStringLiteral("dlssgSm86")] = restored.dlssgSm86;
+            prefs[QStringLiteral("dlssgPerformance")] = restored.dlssgLite;
+            if (!savePrefs()) veyra::log::warn("ui-prefs", "rolled-back dlssg_for_sm86 preference not saved");
+        }
         const bool rolledBack = fgRollback || nrRollback || nrLabRollback || srRollback || nrEnableRollback || srEnableRollback;
+        if (rolledBack && !sm86Stage) {
+            refreshSm86Baseline();
+            if (engine::sm86RestartRequired(restored)) captureSm86Stage(restored);
+        }
         if (!frame.changed && haveSnapshot) return rolledBack;
         snapshot = frame.snapshot;
         publishedRevision = frame.revision;
@@ -1326,8 +1414,7 @@ struct QmlPlayerBridge::Impl {
             veyra::log::warn("effect-availability", reason.toStdString());
             return false;
         }
-        if(!facade.applySettings(settings,engine::runtimeOrder(runtime)))return false;
-        options = engine::PlayerOptions::from(settings,engine::runtimeOrder(runtime));
+        if (!applyOrStageSm86(settings, engine::runtimeOrder(runtime), runtime, facade.pendingSettings())) return false;
         return true;
     }
 
@@ -1397,7 +1484,7 @@ struct QmlPlayerBridge::Impl {
                 return false;
             }
         }
-        if(apply && changed && !facade.applySettings(s,order)){
+        if(apply && changed && !applyOrStageSm86(s,order,*projected,previous)){
             facade.setPending(previous);
             validation={false,"引擎未接受设置，已保留原状态"};
             return false;
@@ -1405,6 +1492,7 @@ struct QmlPlayerBridge::Impl {
         if(!apply || !changed)facade.setPending(s);
         acceptedChain = *projected;
         options = engine::PlayerOptions::from(s,order);
+        if (!sm86Stage) refreshSm86Baseline();
         return true;
     }
     bool streamStatsVisible = false;

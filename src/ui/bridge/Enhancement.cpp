@@ -74,12 +74,20 @@ void QmlPlayerBridge::setNisSharpness(int value) {
 QVariantList QmlPlayerBridge::dlssSrModelChoices() const {
     return {QVariantMap{{"id", "0"}, {"label", tr("DLSS 4 · 经典稳定版（K · 省显卡）")}},
             QVariantMap{{"id", "1"}, {"label", tr("DLSS 4.5 · 新一代高清版（M · 鬼影更少）")}},
-            QVariantMap{{"id", "2"}, {"label", tr("DLSS 4.5 · 低清强化版（L · 适合 720p/1080p）")}}};
+            QVariantMap{{"id", "2"}, {"label", tr("DLSS 4.5 · 低清强化版（L · 适合 720p/1080p）")}},
+            QVariantMap{{"id", "3"}, {"label", tr("DLSS 4.5 · 30系优化版（M · INT8 精准 · 鬼影更少）")}},
+            QVariantMap{{"id", "4"}, {"label", tr("DLSS 4.5 · 30系优化版（M · INT8 性能 · 加速更强）")}},
+            QVariantMap{{"id", "5"}, {"label", tr("DLSS 4.5 · 30系优化版（L · INT8 精准 · 适合 720p/1080p）")}},
+            QVariantMap{{"id", "6"}, {"label", tr("DLSS 4.5 · 30系优化版（L · INT8 性能 · 适合 720p/1080p）")}}};
 }
 void QmlPlayerBridge::setDlssSrModel(int value) {
     if (value < 0 || unsigned(value) >= engine::kDlssSrModelCount) return;
     const auto cap = effectCapabilities().value("sr0").toMap();
     if (!cap.value("available").toBool()) { emit notice(cap.value("reason").toString(), true); return; }
+    if (unsigned(value) >= ngx::sm86::kModelFirstSm86) {
+        const auto sm86 = effectCapabilities().value("dlsssm86").toMap();
+        if (!sm86.value("available").toBool()) { emit notice(sm86.value("reason").toString(), true); emit settingsChanged(); return; }
+    }
     auto s = settings();
     if (s.dlssSrModel == unsigned(value)) return;
     s.dlssSrModel = unsigned(value);

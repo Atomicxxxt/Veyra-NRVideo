@@ -228,6 +228,16 @@ struct EnhanceGraphDesc {
     bool borderGuardOwnHalfFlow=false;
     // DLSS-G performance mode (ngx/DlssgLite.h): DLSS frame generation only.
     bool dlssgLite=false;
+    // dlssg_for_sm86 frame generation (ngx/Sm86Mod.h): DLSS backend only,
+    // exclusive with dlssgLite. The proxy redirects the DLSS-G runtime itself.
+    bool dlssgSm86=false;
+    // Settings-level dlssg_for_sm86 request (active video settings, not this
+    // graph's passes): what the proxy is mounted with, and whether the session
+    // asks for the stock DLSS-G / DLSS SR runtimes the proxy would replace.
+    bool dlssgSm86Fg=false;
+    bool dlssgSm86StockFg=false;
+    uint32_t dlssgSm86SrModel=0;
+    bool dlssgSm86StockSr=false;
     engine::ContentRate contentRate=engine::ContentRate::Transport;
     engine::NrSettings model;
     engine::ResidualSettings residual;

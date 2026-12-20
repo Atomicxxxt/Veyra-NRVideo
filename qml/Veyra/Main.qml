@@ -1776,16 +1776,31 @@ Window {
         onAccepted: veyra.restartForOverlayCompatibility()
     }
 
+    // dlssg_for_sm86 mounts once per process, before the NGX core initializes,
+    // so its profile (DLSS 4.5 · 30系优化版: INT8 FG and the M/L precision/performance SR tiers)
+    // only changes on the next launch.
+    VConfirm {
+        id: sm86Restart
+        objectName: "sm86-restart-confirm"
+        title: qsTr("需要重启软件")
+        text: qsTr("已选择 DLSS 4.5 · 30系优化版（INT8 加速）设置。该模式在启动时挂载，切换档位需要重启 Veyra 才能生效。现在重启吗？当前播放或串流将停止。")
+        acceptText: qsTr("重启")
+        rejectText: qsTr("否")
+        onAccepted: veyra.confirmSm86Restart()
+        onRejected: veyra.cancelSm86Restart()
+    }
+
     Connections {
         target: veyra
         function onPlaylistRequested() { onboarding.close(); playlistWindow.open() }
         function onNotice(text, isError) { toast.show(text, isError) }
         function onWarningNotice(text) { toast.show(text, false, true) }
         function onOverlayRestartSuggested(kind) { onboarding.close(); overlayRestart.kind = kind; overlayRestart.open() }
+        function onSm86RestartSuggested() { onboarding.close(); sm86Restart.open() }
         function onStartupFullscreenRequested() {
             const picturePage = root.page === "pro" || root.page === "min" || root.page === "node"
             if (picturePage && !root.fullscreen && root.visibility !== Window.Minimized &&
-                dialogs.dialog === "" && !root.onboardingActive && !overlayRestart.shown)
+                dialogs.dialog === "" && !root.onboardingActive && !overlayRestart.shown && !sm86Restart.shown)
                 root.toggleFullscreen()
         }
         function onNavigate(p) {

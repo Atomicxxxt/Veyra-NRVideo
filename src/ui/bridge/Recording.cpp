@@ -347,15 +347,51 @@ void QmlPlayerBridge::restartApplication() {
 void QmlPlayerBridge::restartForOverlayCompatibility() {
     requestApplicationRestart(true);
 }
-void QmlPlayerBridge::requestApplicationRestart(bool overlayCompatibility) {
+bool QmlPlayerBridge::requestApplicationRestart(bool overlayCompatibility) {
     if (exportRunning()) {
         emit notice(tr("设置已保存，请等待导出结束后重启软件"), true);
-        return;
+        return false;
     }
     rememberPosition(true);
     qApp->setProperty("veyraOverlayCompatRestart", overlayCompatibility);
     // main launches the replacement only after UI/engine owners unwind.
     QCoreApplication::exit(42);
+    return true;
+}
+bool QmlPlayerBridge::confirmSm86Restart() {
+    if (!impl_->sm86Stage && !engine::sm86RestartRequired(impl_->facade.pendingSettings())) return false;
+    if (!impl_->persistSession()) veyra::log::warn("ui-session", "dlssg_for_sm86 session not saved");
+    if (!requestApplicationRestart(false)) return false;
+    impl_->sm86Stage.reset();
+    return true;
+}
+void QmlPlayerBridge::cancelSm86Restart() {
+    if (!impl_->sm86Stage) return;
+    auto undo = std::move(*impl_->sm86Stage);
+    impl_->sm86Stage.reset();
+    impl_->chain = std::move(undo.chain);
+    impl_->acceptedChain = std::move(undo.acceptedChain);
+    impl_->layout = std::move(undo.layout);
+    impl_->draftGlobals = std::move(undo.draftGlobals);
+    impl_->options = std::move(undo.options);
+    impl_->validation = std::move(undo.validation);
+    impl_->session = std::move(undo.session);
+    impl_->savedSession = std::move(undo.savedSession);
+    impl_->facade.setPending(undo.settings);
+    const auto restorePref = [&](const QString& key, const QVariant& value) {
+        if (value.isValid()) impl_->prefs[key] = value;
+        else impl_->prefs.remove(key);
+    };
+    restorePref(QStringLiteral("dlssgSm86"), undo.dlssgSm86);
+    restorePref(QStringLiteral("dlssgPerformance"), undo.dlssgPerformance);
+    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "dlssg_for_sm86 preference not restored");
+    // The session file holds the staged choice; write the restored one back.
+    const auto current = impl_->currentSession();
+    if (!impl_->facade.saveChainSession(current)) veyra::log::warn("ui-session", "dlssg_for_sm86 session not restored");
+    else impl_->session = impl_->savedSession = current;
+    impl_->refreshSm86Baseline();
+    emit settingsChanged();
+    emitChainChanged();
 }
 
 void QmlPlayerBridge::quit() {

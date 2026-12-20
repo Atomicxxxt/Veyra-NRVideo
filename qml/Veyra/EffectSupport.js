@@ -18,5 +18,6 @@ function fgBackendShortLabel(option) {
     if (!option) return ""
     if (option.id === "vfg" || option.id === "amdvfg") return "VFG 👑"
     if (option.id === "anr") return "ANR FG"
+    if (option.id === "dlsssm86") return "DLSS 4.5 · 30系优化版"
     return option.label || ""
 }

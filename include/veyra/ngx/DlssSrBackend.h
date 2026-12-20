@@ -33,7 +33,8 @@ public:
         bool enableOutputSubrects;
         // engine::EnhancementSettings::dlssSrModel: 0 DLSS 4 transformer (preset K),
         // 1 DLSS 4.5 second-generation transformer (preset M), 2 DLSS 4.5 Ultra
-        // Performance (preset L). Applied to every perf mode as a render preset hint.
+        // Performance (preset L), 3..6 dlssg_for_sm86 INT8 precision/performance
+        // for presets M and L. Applied to every perf mode as a render preset hint.
         uint32_t model = 0;
         // DLAA: the feature runs at its own size (input == output) in the DLAA perf
         // mode instead of the 1:1 bypass below.

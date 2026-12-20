@@ -1793,6 +1793,12 @@ public:
     Q_INVOKABLE void quit();
     Q_INVOKABLE void restartApplication();
     Q_INVOKABLE void restartForOverlayCompatibility();
+    // dlssg_for_sm86 profile changes (DLSS 4.5 · 30系优化版: INT8 FG and the
+    // INT8 SR precision/performance tiers of presets M/L) are staged until a restart: confirm restarts now (false
+    // while an export is running or with nothing staged), cancel restores the
+    // pre-stage settings.
+    Q_INVOKABLE bool confirmSm86Restart();
+    Q_INVOKABLE void cancelSm86Restart();
     // Returns this page's controls to the engine defaults (the design's
     // "重置本页"); it does not touch presets or other pages.
     Q_INVOKABLE void resetCurrentPage();
@@ -1940,6 +1946,9 @@ signals:
     // ("rtss": its OSD is kept out of this process; "nvidia": NVIDIA's in-game overlay and
     // "gamepp": GamePP, which cannot be kept out); a restart draws the interface in software.
     void overlayRestartSuggested(const QString& kind);
+    // A DLSS 4.5 · 30系优化版 (dlssg_for_sm86) profile change was staged and
+    // needs a restart to mount the proxy with the new profile.
+    void sm86RestartSuggested();
     // The UI moves to a page by name when a command implies it.
     void navigate(const QString& page);
     void gameModeChanged();
@@ -1982,7 +1991,7 @@ private:
     bool commitNrModelLab(const engine::NrModelLabSettings& lab, ngx::NrWeightModel model, bool undo = false, bool preview = false);
     bool restoreNrLabPreview(uint64_t* revision = nullptr);
     void startGpuSampler();
-    void requestApplicationRestart(bool overlayCompatibility);
+    bool requestApplicationRestart(bool overlayCompatibility);
     void updateRunStatus();
     void syncAutoWindowsHdr(bool immediate = false);
     // vrrHint's text for a VRR level (the 重新检测 result notice uses it too).
@@ -2056,6 +2065,7 @@ private:
     friend struct Ps5FormBridgeTest;
     friend struct RifeAvailabilityBridgeTest;
     friend struct EnhancementHotkeyBridgeTest;
+    friend struct Sm86BridgeTest;
     struct Impl;
     std::unique_ptr<Impl> impl_;
     QObject* nvidiaVrrProfile_ = nullptr;

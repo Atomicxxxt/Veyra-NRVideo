@@ -8,6 +8,7 @@
 #pragma warning(pop)
 
 #include <format>
+#include <iterator>
 
 #include "veyra/Log.h"
 #include "veyra/NgxResult.h"
@@ -78,7 +79,22 @@ bool DlssSrBackend::create(NgxCoreHost& coreHost,
                            Status& status)
 {
     (void)coreHost; // NGX core already initialized; SR creates through the core API
-    if (desc.model >= 3) {
+    // DLSS SR model. The runtime picks a preset per perf mode (310.7: K for
+    // DLAA/Quality/Balanced, M for Performance, L for Ultra Performance), so pin
+    // every mode to the chosen one. M and L are the DLSS 4.5 second-generation
+    // transformer (DLSS SDK 310.5+); K is the DLSS 4 model used until now.
+    // Models 3..6 run the same presets on the dlssg_for_sm86 INT8 kernels
+    // (precision tier M-INT8/L-INT8, performance tier M-PERF/L-PERF); the
+    // proxy redirects the nvngx_dlss.dll load and pins its own preset.
+    static constexpr NVSDK_NGX_DLSS_Hint_Render_Preset kModelPresets[]={
+        NVSDK_NGX_DLSS_Hint_Render_Preset_K,NVSDK_NGX_DLSS_Hint_Render_Preset_M,NVSDK_NGX_DLSS_Hint_Render_Preset_L,
+        NVSDK_NGX_DLSS_Hint_Render_Preset_M,NVSDK_NGX_DLSS_Hint_Render_Preset_M,NVSDK_NGX_DLSS_Hint_Render_Preset_L,
+        NVSDK_NGX_DLSS_Hint_Render_Preset_L};
+    static constexpr const char* kModelNames[]={"DLSS 4 (preset K)","DLSS 4.5 (preset M)","DLSS 4.5 Ultra Performance (preset L)",
+        "DLSS 4.5 SM86 INT8 precision (preset M)","DLSS 4.5 SM86 INT8 performance (preset M)",
+        "DLSS 4.5 SM86 INT8 precision (preset L)","DLSS 4.5 SM86 INT8 performance (preset L)"};
+    static_assert(std::size(kModelPresets)==7&&std::size(kModelNames)==7);
+    if (desc.model >= std::size(kModelPresets)) {
         log::error("ngx", std::format("sr-backend: invalid model={}", desc.model));
         status = Status::InvalidArgument;
         return false;
@@ -120,13 +136,6 @@ bool DlssSrBackend::create(NgxCoreHost& coreHost,
     createParams.InEnableOutputSubrects = desc.enableOutputSubrects ? 1 : 0;
 
     log::info("ngx",std::format("sr-backend: linearInput=true flags=0x{:X} exposure=auto mvUnits=output-pixels jitter=source-sampling",createParams.InFeatureCreateFlags));
-    // DLSS SR model. The runtime picks a preset per perf mode (310.7: K for
-    // DLAA/Quality/Balanced, M for Performance, L for Ultra Performance), so pin
-    // every mode to the chosen one. M and L are the DLSS 4.5 second-generation
-    // transformer (DLSS SDK 310.5+); K is the DLSS 4 model used until now.
-    static constexpr NVSDK_NGX_DLSS_Hint_Render_Preset kModelPresets[]={
-        NVSDK_NGX_DLSS_Hint_Render_Preset_K,NVSDK_NGX_DLSS_Hint_Render_Preset_M,NVSDK_NGX_DLSS_Hint_Render_Preset_L};
-    static constexpr const char* kModelNames[]={"DLSS 4 (preset K)","DLSS 4.5 (preset M)","DLSS 4.5 Ultra Performance (preset L)"};
     const uint32_t model=desc.model;
     for(const char* mode:{NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_DLAA,NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Quality,
                           NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Balanced,NVSDK_NGX_Parameter_DLSS_Hint_Render_Preset_Performance,

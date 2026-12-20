@@ -3842,7 +3842,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                         const bool previousDlssFg=gd.enableFg&&gd.frameGenerationBackend==FrameGenerationBackend::Dlss;
                         const bool nextDlssFg=nextDesc.enableFg&&nextDesc.frameGenerationBackend==FrameGenerationBackend::Dlss;
                         const bool changesCoreKey=gd.nrRuntime!=nextDesc.nrRuntime||previousDlssFg!=nextDlssFg||
-                            (nextDlssFg&&(gd.fgMultiplier!=nextDesc.fgMultiplier||gd.dlssgLite!=nextDesc.dlssgLite));
+                            (nextDlssFg&&(gd.fgMultiplier!=nextDesc.fgMultiplier||gd.dlssgLite!=nextDesc.dlssgLite||gd.dlssgSm86!=nextDesc.dlssgSm86));
                         // After one cancellation, finish the retry and let it present. A
                         // core key transition also needs to finish: cancelling even before
                         // Init can waste work and extend the upcoming cold restart.

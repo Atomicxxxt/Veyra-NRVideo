@@ -1123,7 +1123,7 @@ __declspec(noinline) void testDlssSrModels() {
     check(writer.exportEntry(0,exported),"DLSS presets: export selected model");
     const auto encoded=readBytes(exported);check(encoded.starts_with("VEYRA_PRESET_LIBRARY 12"),"DLSS presets: new model declares v12");
     PresetLibrary imported(scratch(L"dlss-model-import.v1"));imported.setIncludeBuiltins(false);std::wstring name;
-    check(imported.load()&&imported.importFile(exported,name)&&imported.entries()[0].globals->dlssSrModel==2,
+    check(imported.load()&&imported.importFile(exported,name)&&imported.entries()[0].globals->dlssSrModel==kDlssSrModelCount-1,
           "DLSS presets: import preserves the selected model");
     // Invalid model at the end of the rendering block must not corrupt a good library.
     entry.name=L"invalid model";entry.globals->dlssSrModel=kDlssSrModelCount;

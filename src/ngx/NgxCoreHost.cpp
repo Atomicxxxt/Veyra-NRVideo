@@ -8,6 +8,7 @@
 #include "veyra/Log.h"
 #include "veyra/NgxResult.h"
 #include "veyra/RuntimePaths.h"
+#include "veyra/ngx/Sm86Mod.h"
 #include <filesystem>
 
 namespace veyra::ngx {
@@ -147,6 +148,7 @@ bool NgxCoreHost::initialize(ID3D12Device* device,
     }
 
     uint32_t sehCode = 0;
+    sm86::noteNgxCoreInitialized();
     const NVSDK_NGX_Result result = CallInitWithProjectId(projectId, NVSDK_NGX_ENGINE_TYPE_CUSTOM,
         engineVersion, appDataPath.c_str(), device, &common, NVSDK_NGX_Version_API, sehCode);
     initResult_ = static_cast<uint64_t>(result);

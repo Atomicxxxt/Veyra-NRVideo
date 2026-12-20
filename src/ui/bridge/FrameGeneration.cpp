@@ -7,7 +7,7 @@ namespace veyra::ui {
 // --- frame generation --------------------------------------------------------
 QString QmlPlayerBridge::fgBackendName() const {
     switch(settings().frameGenerationBackend){
-    case engine::FrameGenerationBackend::Dlss:return QStringLiteral("dlss");
+    case engine::FrameGenerationBackend::Dlss:return settings().dlssgSm86?QStringLiteral("dlsssm86"):QStringLiteral("dlss");
     case engine::FrameGenerationBackend::XeSS:return QStringLiteral("xess");
     case engine::FrameGenerationBackend::Fsr:return QStringLiteral("fsr3");
     case engine::FrameGenerationBackend::Fsr4:return QStringLiteral("fsr4");
@@ -23,6 +23,7 @@ QVariantList QmlPlayerBridge::fgBackendChoices() const {
     QVariantList choices = {
         QVariantMap{{"id","vfg"},{"label",tr("VFG（推荐 · 画质最佳）")},{"gold",true}},
         QVariantMap{{"id","dlss"},{"label",tr("DLSS 帧生成")}},
+        QVariantMap{{"id","dlsssm86"},{"label",tr("DLSS 4.5 · 30系优化版（INT8 加速 · 2X～6X）")}},
         QVariantMap{{"id","fsr4"},{"label",tr("FSR 4 ML（RX 9000）")}},
         QVariantMap{{"id","fsr3"},{"label",tr("FSR 3.1（通用 · 2X）")}},
         QVariantMap{{"id","xess"},{"label",tr("Intel XeSS（实验）")}},
@@ -49,6 +50,7 @@ QVariantList QmlPlayerBridge::fgBackendChoices() const {
 }
 QString QmlPlayerBridge::fgProviderText() const {
     if(fgBackendName()==QLatin1String("anr"))return tr("实验性本地补帧（2X～6X），鬼影较多，仅作备选");
+    if(fgBackendName()==QLatin1String("dlsssm86"))return tr("RTX 20 / 30 系专属：dlssg_for_sm86 的 INT8 加速 DLSS 补帧，支持 2X～6X；切换档位需要重启软件");
     const auto& s=impl_->snapshot;
     if(fgBackendName()==QLatin1String("vfg")){
         const auto cap=effectCapabilities().value("vfg").toMap();
@@ -96,8 +98,9 @@ void QmlPlayerBridge::setFgBackendName(const QString& rawValue) {
     // Transparently alias legacy "amdvfg" callers to unified "vfg".
     const bool legacyAmdAlias = rawValue == QLatin1String("amdvfg");
     const QString value = legacyAmdAlias ? QStringLiteral("vfg") : rawValue;
-    if(value!=QLatin1String("anr")&&value!=QLatin1String("dlss")&&value!=QLatin1String("xess")&&value!=QLatin1String("fsr3")&&value!=QLatin1String("fsr4")&&value!=QLatin1String("vfg")&&value!=QLatin1String("amdfrc")&&value!=QLatin1String("rife")){emit notice(tr("未知补帧后端"),true);return;}
-    const auto availability = effectCapabilities().value(value).toMap();
+    if(value!=QLatin1String("anr")&&value!=QLatin1String("dlss")&&value!=QLatin1String("dlsssm86")&&value!=QLatin1String("xess")&&value!=QLatin1String("fsr3")&&value!=QLatin1String("fsr4")&&value!=QLatin1String("vfg")&&value!=QLatin1String("amdfrc")&&value!=QLatin1String("rife")){emit notice(tr("未知补帧后端"),true);return;}
+    const bool sm86 = value == QLatin1String("dlsssm86");
+    const auto availability = effectCapabilities().value(sm86 ? QStringLiteral("dlsssm86") : value).toMap();
     if (availability.value("downloadable").toBool()) {
         if (value == QLatin1String("rife")) downloadRife();
         else downloadAnr();
@@ -113,7 +116,9 @@ void QmlPlayerBridge::setFgBackendName(const QString& rawValue) {
                     : value == QLatin1String("amdfrc") ? engine::FrameGenerationBackend::AmdFrc
                     : value == QLatin1String("rife") ? engine::FrameGenerationBackend::Rife
                     : engine::FrameGenerationBackend::Dlss;
-    if (s.frameGenerationBackend == want && !(want == engine::FrameGenerationBackend::Vfg && legacyAmdAlias && !s.vfgPerfOptimized)) return;
+    const bool hadSm86 = s.dlssgSm86;
+    const bool sm86Change = s.dlssgSm86 != (want == engine::FrameGenerationBackend::Dlss && sm86);
+    if (s.frameGenerationBackend == want && !(want == engine::FrameGenerationBackend::Vfg && legacyAmdAlias && !s.vfgPerfOptimized) && !sm86Change) return;
     if (want == engine::FrameGenerationBackend::Fsr4 && !fsr4Possible()) {
         // Keep the previous choice; the menu snaps back to it.
         emit notice(tr("FSR 4 ML 补帧只支持 AMD RX 9000 显卡，当前显卡不能使用，已保持原来的补帧方式"), true);
@@ -121,6 +126,12 @@ void QmlPlayerBridge::setFgBackendName(const QString& rawValue) {
         return;
     }
     s.frameGenerationBackend = want;
+    if (want == engine::FrameGenerationBackend::Dlss) {
+        s.dlssgSm86 = sm86;
+        if (sm86) s.dlssgLite = false;
+    } else {
+        s.dlssgSm86 = false;
+    }
     if (want == engine::FrameGenerationBackend::Vfg) {
         if (primaryGpuVendor() == 0x1002u) {
             s.vfgPerfOptimized = true;
@@ -141,6 +152,11 @@ void QmlPlayerBridge::setFgBackendName(const QString& rawValue) {
     if(!impl_->commit(s)){
         chain.fgMultiplier = beforeMultiplier;
         emit notice(tr("补帧后端切换未被接受，原设置保留"),true);return;
+    }
+    if (want == engine::FrameGenerationBackend::Dlss || hadSm86) {
+        impl_->prefs[QStringLiteral("dlssgSm86")] = s.dlssgSm86;
+        if (sm86) impl_->prefs[QStringLiteral("dlssgPerformance")] = false;
+        if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "DLSS 4.5 SM86 backend preference not saved");
     }
     if (clamped) emit notice(tr("所选补帧后端的倍率已调整为 %1X").arg(chain.fgMultiplier), false);
     emit settingsChanged();
@@ -423,12 +439,16 @@ void QmlPlayerBridge::setFgAntiFlicker(bool value) {
 bool QmlPlayerBridge::dlssgLite() const { return settings().dlssgLite; }
 void QmlPlayerBridge::setDlssgLite(bool value) {
     auto s = settings();
-    if (s.dlssgLite == value) return;
+    const bool sm86Cleared = value && s.dlssgSm86;
+    if (s.dlssgLite == value && !sm86Cleared) return;
     s.dlssgLite = value;
+    if (value) s.dlssgSm86 = false;
     if (!impl_->commit(std::move(s))) { emit notice(tr("引擎未接受 DLSS 性能模式，原设置保留"), true); return; }
     impl_->prefs[QStringLiteral("dlssgPerformance")] = value;
+    if (value) impl_->prefs[QStringLiteral("dlssgSm86")] = false;
     if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "DLSS performance mode not saved");
     emit settingsChanged();
+    if (sm86Cleared) emitChainChanged();
 }
 bool QmlPlayerBridge::vfgAutoRegulate() const { return settings().vfgAutoRegulate; }
 void QmlPlayerBridge::setVfgAutoRegulate(bool value) {
@@ -712,7 +732,7 @@ QString QmlPlayerBridge::fgDowngradeLabel() const {
     } else if (mult > 2) {
         const int next = mult > 4 ? 4 : mult - 1;
         return tr("一键降档：补帧 %1X → %2X").arg(mult).arg(next);
-    } else if (s.frameGenerationBackend == engine::FrameGenerationBackend::Dlss && dlssgLiteAvailable() && !s.dlssgLite) {
+    } else if (s.frameGenerationBackend == engine::FrameGenerationBackend::Dlss && dlssgLiteAvailable() && !s.dlssgLite && !s.dlssgSm86) {
         return tr("一键省载：开启 DLSS 性能模式");
     }
     if (nrAnyEnabled() && s.nrReuse == engine::NrReuseMode::Off) {
@@ -802,7 +822,7 @@ bool QmlPlayerBridge::applyFgDowngrade() {
         setFgMultiplier(next);
         emit notice(tr("已将补帧倍率降至 %1X 以保流畅").arg(next), false);
         return finish();
-    } else if (s.frameGenerationBackend == engine::FrameGenerationBackend::Dlss && dlssgLiteAvailable() && !s.dlssgLite) {
+    } else if (s.frameGenerationBackend == engine::FrameGenerationBackend::Dlss && dlssgLiteAvailable() && !s.dlssgLite && !s.dlssgSm86) {
         setDlssgLite(true);
         emit notice(tr("已开启 DLSS 性能模式以降低显卡负载"), false);
         return finish();

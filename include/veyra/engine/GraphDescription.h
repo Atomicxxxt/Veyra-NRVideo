@@ -2,6 +2,7 @@
 #include <cmath>
 #include "veyra/engine/EnhancementSettings.h"
 #include "veyra/engine/ExportFeaturePolicy.h"
+#include "veyra/engine/Sm86Policy.h"
 #include "veyra/pipeline/AmdFlowPyramid.h"
 #include "veyra/pipeline/EnhanceGraph.h"
 #include "veyra/pipeline/ResolutionPlan.h"
@@ -317,7 +318,17 @@ inline pipeline::ResolutionPlan describeStages(const StageRequest& request,const
     desc.nvidiaFlowGrid=settings.nvidiaFlowGrid;
     desc.contentRate=settings.content;
     desc.opticalFlowBackend=effectiveFlowBackend;
-    desc.amdFlowHalfResolution=settings.amdFlowHalfResolution;desc.amdFlowPyramid=settings.amdFlowPyramid;desc.fgMotionRefine=settings.fgMotionRefine;desc.fgBorderGuard=settings.fgBorderGuard;desc.fgAntiFlicker=settings.fgAntiFlicker;desc.borderGuardOwnHalfFlow=false;desc.dlssgLite=settings.dlssgLite;desc.vfgAutoRegulate=settings.vfgAutoRegulate;desc.hudLock=settings.hudLock;desc.hudProtect=settings.hudProtect;
+    desc.amdFlowHalfResolution=settings.amdFlowHalfResolution;desc.amdFlowPyramid=settings.amdFlowPyramid;desc.fgMotionRefine=settings.fgMotionRefine;desc.fgBorderGuard=settings.fgBorderGuard;desc.fgAntiFlicker=settings.fgAntiFlicker;desc.borderGuardOwnHalfFlow=false;desc.dlssgLite=settings.dlssgLite;desc.dlssgSm86=settings.dlssgSm86;desc.vfgAutoRegulate=settings.vfgAutoRegulate;desc.hudLock=settings.hudLock;desc.hudProtect=settings.hudProtect;
+    {
+        // The dlssg_for_sm86 proxy is mounted per process, so its profile follows
+        // the requested settings even when this graph (still image, 1:1 bypass,
+        // export without FG) runs none of the DLSS passes itself.
+        const auto sm86=sm86Request(settings);
+        desc.dlssgSm86Fg=sm86.profile.fg;
+        desc.dlssgSm86StockFg=sm86.stockFg;
+        desc.dlssgSm86SrModel=sm86.dlssSrModel;
+        desc.dlssgSm86StockSr=sm86.stockSr;
+    }
     desc.subtitleHold=settings.subtitleHold;desc.dynamicHud=settings.dynamicHud;desc.hudAllEffects=settings.hudAllEffects;
     desc.nrLayersExtent.clear();
     for(uint32_t i=0;i<chain.nodeCount;++i){

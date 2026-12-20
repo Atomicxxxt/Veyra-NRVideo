@@ -247,6 +247,15 @@ target_compile_features(veyra_dlssg_lite_policy_tests PRIVATE cxx_std_20)
 target_include_directories(veyra_dlssg_lite_policy_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 veyra_apply_warnings(veyra_dlssg_lite_policy_tests)
 
+# dlssg_for_sm86 mount policy ("DLSS 4.5 · 30系优化版"): INI, payload layout,
+# restart rules and the settings request. No NGX, no proxy load.
+add_executable(veyra_sm86_mod_tests tests/unit/Sm86ModTests.cpp src/ngx/Sm86Mod.cpp)
+target_compile_features(veyra_sm86_mod_tests PRIVATE cxx_std_20)
+target_compile_options(veyra_sm86_mod_tests PRIVATE /utf-8)
+target_include_directories(veyra_sm86_mod_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(veyra_sm86_mod_tests PRIVATE veyra_base)
+add_test(NAME veyra_sm86_mod_tests COMMAND veyra_sm86_mod_tests)
+
 add_library(veyra_gfx STATIC
   src/gfx/GpuSchedulingPriority.cpp
   src/gfx/NvidiaVrrProfile.cpp
@@ -352,6 +361,7 @@ add_library(veyra_ngx STATIC
   src/ngx/MfgUnlockUtil.cpp
   src/ngx/NvapiArchSpoof.cpp
   src/ngx/DlssgTransfusion.cpp
+  src/ngx/Sm86Mod.cpp
 )
   set_source_files_properties(src/ngx/compat/hde/hde64.c PROPERTIES LANGUAGE CXX)
   veyra_apply_warnings(veyra_ngx)
@@ -1853,6 +1863,13 @@ if(VEYRA_BUILD_QML_UI AND Qt6_FOUND)
     target_include_directories(veyra_enhancement_hotkey_tests PRIVATE ${FFMPEG_INCLUDE_DIRS} apps/veyra/ui)
     target_compile_definitions(veyra_enhancement_hotkey_tests PRIVATE VEYRA_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml")
     target_link_libraries(veyra_enhancement_hotkey_tests PRIVATE veyra_qml_bridge Qt6::Test)
+    # dlssg_for_sm86 shell bridge: dropdown entries, restart staging and restore.
+    add_executable(veyra_sm86_bridge_tests tests/integration/Sm86BridgeTests.cpp)
+    target_compile_features(veyra_sm86_bridge_tests PRIVATE cxx_std_20)
+    target_compile_options(veyra_sm86_bridge_tests PRIVATE /utf-8)
+    target_link_options(veyra_sm86_bridge_tests PRIVATE /STACK:8388608)
+    target_include_directories(veyra_sm86_bridge_tests PRIVATE ${FFMPEG_INCLUDE_DIRS} apps/veyra/ui)
+    target_link_libraries(veyra_sm86_bridge_tests PRIVATE veyra_qml_bridge Qt6::Test)
   endif()
   # Wrap rules of the enhancement hotkeys: header-only, no Qt.
   add_executable(veyra_hotkey_cycle_tests tests/unit/HotkeyCycleTests.cpp)

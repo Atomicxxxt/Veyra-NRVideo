@@ -63,6 +63,7 @@ namespace {bool prepareStartupPreset(const engine::PresetEntry& entry, engine::C
 QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesystem::path dataDirectory,
                                 QObject* parent)
     : QObject(parent), impl_(std::make_unique<Impl>(engine, std::move(dataDirectory))) {
+    impl_->sm86RestartSuggested = [this] { emit sm86RestartSuggested(); };
     if (auto* app = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
         connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
             if (state == Qt::ApplicationActive) emit launchAtLoginChanged();
@@ -378,6 +379,26 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
             const bool on = saved.value().toBool();
             auto& target = s.*flag.field;
             if (target != on) { target = on; changed = true; }
+        }
+        {
+            // dlssg_for_sm86 frame generation is a shell preference like
+            // dlssgPerformance (presets do not carry it). Restore it after the
+            // preset flags and drop it when this GPU or package cannot mount it;
+            // the proxy itself mounts on the first graph that needs NGX.
+            const bool sm86Available = currentEffectCapabilities().value(QStringLiteral("dlsssm86")).toMap().value(QStringLiteral("available")).toBool();
+            const bool savedSm86 = p.contains(QStringLiteral("dlssgSm86")) && p.value(QStringLiteral("dlssgSm86")).toBool();
+            const bool sm86 = sm86Available && savedSm86;
+            if (s.dlssgSm86 != sm86) { s.dlssgSm86 = sm86; changed = true; }
+            if (p.contains(QStringLiteral("dlssgSm86")) && savedSm86 != sm86) {
+                impl_->prefs[QStringLiteral("dlssgSm86")] = false;
+                if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "dlssg_for_sm86 preference not saved");
+            }
+            if (s.dlssgSm86 && s.dlssgLite) {
+                s.dlssgLite = false;
+                impl_->prefs[QStringLiteral("dlssgPerformance")] = false;
+                if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "DLSS performance mode preference not saved");
+                changed = true;
+            }
         }
         if(p.contains(QStringLiteral("hudProtect"))){
             const int mode=p.value(QStringLiteral("hudProtect"),-1).toInt();

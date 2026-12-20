@@ -62,6 +62,7 @@
 #include "veyra/ngx/TrueHdrBackend.h"
 #include "veyra/ngx/NgxCoreHost.h"
 #include "veyra/ngx/DlssgLite.h"
+#include "veyra/ngx/Sm86Mod.h"
 #include "veyra/ngx/NgxCoreCache.h"
 #include "veyra/ngx/NgxParameters.h"
 #include "veyra/ngx/NvOfSession.h"
@@ -2473,12 +2474,15 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
     Status st = Status::Ok;
     failedBackend_=engine::FailedBackend::NgxCore;
     const bool dlssFg=fgEnabled_&&desc_.frameGenerationBackend==engine::FrameGenerationBackend::Dlss;
-    const bool legacyFgCompatibility=dlssFg&&
+    const bool sm86Fg=dlssFg&&desc_.dlssgSm86;
+    // The sm86 proxy owns the DLSS-G runtime redirect; the stock unlock patches
+    // must not run against it.
+    const bool legacyFgCompatibility=dlssFg&&!desc_.dlssgSm86&&
         ngx::FgCompatibilitySession::requested(context_.adapter().vendorId,context_.adapter().deviceId);
     // DLSS-G performance mode: its runtime directory is searched before the
     // default one, so the NGX core (and its cache key) depends on it.
     dlssgLiteState_=0;dlssgDirectory_.clear();
-    if(dlssFg&&desc_.dlssgLite){
+    if(dlssFg&&desc_.dlssgLite&&!desc_.dlssgSm86){
         const auto vendor=context_.adapter().vendorId;
         const auto device=context_.adapter().deviceId;
         // Official Ada frame generation is 2x. Higher multipliers, and every
@@ -2506,7 +2510,9 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         key.fgBackend=fgInCore?int(desc_.frameGenerationBackend):0;key.fgMultiplier=fgInCore?desc_.fgMultiplier:1;
         // Compatibility state belongs to the graph that opens it. On entry
         // to a patched DLSS-G graph, prepare() closes any parked plain core.
-        const bool enabled=!legacyFgCompatibility&&
+        // The sm86 proxy keeps the core out of the cache too: its hooks attach
+        // to the core initialized in this process.
+        const bool enabled=!legacyFgCompatibility&&!sm86Fg&&
             !GetEnvironmentVariableW(L"VEYRA_TEST_DISABLE_NGX_CORE_REUSE",nullptr,0);
         if(!coreCache_->prepare(std::move(key),enabled))return false;
     }
@@ -2523,6 +2529,28 @@ bool EnhanceGraph::initNgxFeatures(const std::atomic<bool>* rdna3StartupCancel)
         veyra::log::info("graph", "NGX core skipped: lmxxf NR / AMD FSR stages use their own runtimes");
     }
     if(needNgxCore){
+    {
+        // dlssg_for_sm86 mount: the proxy must be loaded before the NGX core
+        // is initialized for the first time in this process. The profile comes
+        // from the requested settings, not from this graph's passes, so a still
+        // image or 1:1 bypass graph mounts (or refuses) for the session choice.
+        // Conflicts refuse the graph until Veyra restarts.
+        const ngx::sm86::Profile want{desc_.dlssgSm86Fg,ngx::sm86::srModeForModel(desc_.dlssgSm86SrModel)};
+        const bool stockDlssFg=desc_.dlssgSm86StockFg;
+        const bool stockDlssSr=desc_.dlssgSm86StockSr;
+        std::string sm86Error;
+        if(!ngx::sm86::prepareGraph(want,stockDlssFg,stockDlssSr,sm86Error)){
+            failedBackend_=want.fg&&dlssFg?engine::FailedBackend::Fg
+                :want.sr!=ngx::sm86::SrMode::Off?engine::FailedBackend::Sr:engine::FailedBackend::NgxCore;
+            veyra::log::error("dlssg-sm86",std::format("mount refused fg={} sr={} stockFg={} stockSr={}: {}",
+                want.fg,int(want.sr),stockDlssFg,stockDlssSr,sm86Error));
+            return false;
+        }
+        if(!want.empty()||ngx::sm86::loaded())
+            veyra::log::info("dlssg-sm86",std::format("mount fg={} sr={} model={} multiplier={} loaded={} directory={}",
+                want.fg,int(want.sr),desc_.dlssgSm86SrModel,desc_.fgMultiplier,ngx::sm86::loaded(),
+                veyra::runtime::pathUtf8(ngx::sm86::modDirectory())));
+    }
     // Read the local NGX identity (same loader contract as the probes).
     std::ifstream ids(std::wstring(desc_.runtimeAbsPath) + L"\\..\\config\\ngx-local.json",
         std::ios::binary);
@@ -6873,7 +6901,11 @@ bool EnhanceGraph::applySettings(const engine::EnhancementSettings& s,const Enha
     if(desc_.enableFg&&!presentSinkFg()&&s.fgBorderGuard!=desc_.fgBorderGuard)return false;
     if(desc_.enableFg&&!presentSinkFg()&&s.fgAntiFlicker!=desc_.fgAntiFlicker)return false;
     // The DLSS-G performance mode selects the runtime and a create-time parameter.
-    if(desc_.enableFg&&desc_.frameGenerationBackend==engine::FrameGenerationBackend::Dlss&&s.dlssgLite!=desc_.dlssgLite)return false;
+    // The sm86 proxy profile is fixed when the proxy is loaded in this process.
+    if(desc_.enableFg&&desc_.frameGenerationBackend==engine::FrameGenerationBackend::Dlss){
+        if(!desc_.dlssgSm86&&s.dlssgLite!=desc_.dlssgLite)return false;
+        if(s.dlssgSm86!=desc_.dlssgSm86)return false;
+    }
     // The FSR SR provider generation is fixed when the context is created, so a
     // change that involves an FSR SR pass on either side must rebuild.
     const bool srUsesFsr=desc_.enableSr&&(desc_.videoSrQuality==engine::kVideoSrFsr||(desc_.dualSr&&desc_.dualSrQuality==engine::kVideoSrFsr));

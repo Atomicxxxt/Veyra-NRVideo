@@ -743,16 +743,32 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
                     {QStringLiteral("multiplier"), int(before.chain.fgMultiplier)}, {QStringLiteral("flow"), int(before.opticalFlowBackend)}};
             if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "compute gpu frame generation memory not saved");
             if (candidate != previous) {
-                auto next = impl_->facade.pendingSettings();
+                const auto current = impl_->facade.pendingSettings();
+                auto next = current;
                 const auto& configuration = candidate.configurations[size_t(candidate.active)];
                 configuration.apply(next);
-                if (next.validate().empty() && impl_->facade.applySettings(next, engine::runtimeOrder(configuration.chain))) {
+                if (!runs(QStringLiteral("dlsssm86")) && next.dlssgSm86) {
+                    next.dlssgSm86 = false;
+                    impl_->prefs[QStringLiteral("dlssgSm86")] = false;
+                    if (!impl_->savePrefs()) veyra::log::warn("ui-prefs", "dlssg_for_sm86 preference not saved");
+                }
+                const auto fitted = [&] {
                     impl_->session = candidate;
                     impl_->restoreConfiguration(configuration);
                     impl_->revalidate();
                     impl_->options = engine::PlayerOptions::from(next, engine::runtimeOrder(impl_->activeRuntime()));
                     if (!impl_->persistSession()) veyra::log::warn("effect-availability", "compute gpu refit not saved");
                     emitChainChanged(); emit settingsChanged();
+                };
+                if (next.validate().empty() && engine::sm86RestartRequired(next)) {
+                    const bool fresh = !impl_->sm86Stage;
+                    impl_->captureSm86Stage(current);
+                    impl_->facade.setPending(next);
+                    fitted();
+                    impl_->saveSm86Prefs(next);
+                    if (fresh && impl_->sm86RestartSuggested) impl_->sm86RestartSuggested();
+                } else if (next.validate().empty() && impl_->facade.applySettings(next, engine::runtimeOrder(configuration.chain))) {
+                    fitted();
                 } else veyra::log::warn("effect-availability", "compute gpu refit not accepted; chain unchanged");
                 if (!disabled.isEmpty()) {
                     const auto message = tr("已关闭当前硬件或包不支持的效果，参数仍保留：") + disabled.join("; ");
